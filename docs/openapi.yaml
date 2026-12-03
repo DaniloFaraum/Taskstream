@@ -1,0 +1,751 @@
+openapi: 3.0.3
+info:
+  title: TaskStream API
+  version: 0.6.0
+  description: |
+    Contratos do TaskStream - versão 0.6.0 (Item 6, 28/11/2026), atualizada a partir da Entrega 1 (17/10/2026).
+    Autenticação sem login: o acesso a um quadro é dado pelo token presente na URL
+    dinâmica, enviado no header `X-Board-Token`. Tokens nunca são enviados em query string.
+    Erros seguem RFC 7807 (application/problem+json).
+servers:
+  - url: https://api.taskstream.com/api/v1
+    description: Produção (previsto)
+  - url: http://localhost:8086/api/v1
+    description: Desenvolvimento local
+tags:
+  - name: Quadros
+  - name: Acesso
+  - name: Colunas
+  - name: Cards
+  - name: Importação
+  - name: Automação
+  - name: Tempo real
+security:
+  - BoardToken: []
+paths:
+  /boards:
+    post:
+      tags: [Quadros]
+      summary: Cria um quadro sem cadastro
+      description: Retorna a URL de edição e o token de administração (exibido somente nesta resposta).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: {type: string, minLength: 1, maxLength: 120, example: "Site da Padaria Aurora"}
+      responses:
+        '201':
+          description: Quadro criado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BoardCreated'}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /session:
+    get:
+      tags: [Acesso]
+      summary: Resolve o token da URL e retorna o quadro com o papel do portador
+      description: Usado ao abrir uma URL dinâmica. Retorna o snapshot completo e o `seq` atual para iniciar o tempo real.
+      responses:
+        '200':
+          description: Sessão válida
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /boards/{boardId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      tags: [Quadros]
+      summary: Snapshot do quadro (colunas e cards ativos)
+      responses:
+        '200':
+          description: Snapshot
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BoardSnapshot'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    patch:
+      tags: [Quadros]
+      summary: Altera título ou configurações (editor)
+      parameters:
+        - $ref: '#/components/parameters/IfMatchVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: {type: string, maxLength: 120}
+      responses:
+        '200': {description: Atualizado, content: {application/json: {schema: {$ref: '#/components/schemas/Board'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  /boards/{boardId}/links:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      tags: [Acesso]
+      summary: Lista links do quadro (somente administrador)
+      responses:
+        '200':
+          description: Links
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/BoardLink'}
+    post:
+      tags: [Acesso]
+      summary: Gera link secundário com permissão somente leitura (RF06)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: {type: string, enum: [viewer]}
+                label: {type: string, maxLength: 60, example: "Cliente - Apresentação"}
+      responses:
+        '201':
+          description: Link criado; o token é exibido somente nesta resposta
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BoardLinkCreated'}
+
+  /boards/{boardId}/links/{linkId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - name: linkId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    delete:
+      tags: [Acesso]
+      summary: Revoga um link (administrador)
+      responses:
+        '204': {description: Revogado}
+
+  /boards/{boardId}/columns:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    post:
+      tags: [Colunas]
+      summary: Cria coluna (editor)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ColumnInput'}
+      responses:
+        '201': {description: Criada, content: {application/json: {schema: {$ref: '#/components/schemas/Column'}}}}
+
+  /boards/{boardId}/columns/{columnId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - $ref: '#/components/parameters/ColumnId'
+    patch:
+      tags: [Colunas]
+      summary: Renomeia, reordena (position) ou altera limite WIP
+      parameters:
+        - $ref: '#/components/parameters/IfMatchVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ColumnPatch'}
+      responses:
+        '200': {description: Atualizada, content: {application/json: {schema: {$ref: '#/components/schemas/Column'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [Colunas]
+      summary: Remove coluna vazia (422 se houver cards ativos)
+      responses:
+        '204': {description: Removida}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /boards/{boardId}/cards:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    post:
+      tags: [Cards]
+      summary: Cria card instantaneamente (editor)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CardInput'}
+      responses:
+        '201': {description: Criado, content: {application/json: {schema: {$ref: '#/components/schemas/Card'}}}}
+
+  /boards/{boardId}/cards/{cardId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - $ref: '#/components/parameters/CardId'
+    patch:
+      tags: [Cards]
+      summary: Edita título, descrição, vencimento ou rótulos (editor)
+      parameters:
+        - $ref: '#/components/parameters/IfMatchVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CardPatch'}
+      responses:
+        '200': {description: Atualizado, content: {application/json: {schema: {$ref: '#/components/schemas/Card'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [Cards]
+      summary: Exclusão lógica do card (editor)
+      responses:
+        '204': {description: Excluído}
+
+  /boards/{boardId}/cards/{cardId}/move:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - $ref: '#/components/parameters/CardId'
+    post:
+      tags: [Cards]
+      summary: Move card entre colunas ou reordena (RF02)
+      description: |
+        Operação atômica no servidor: atualiza o card, incrementa `version` e grava o evento
+        `card.moved` em `board_events` na mesma transação. `version` é obrigatório e,
+        se não coincidir com o atual, a resposta é 409 e o cliente recarrega o card.
+        Desde a 0.6.0: se, após o movimento, dois cards vizinhos ficarem a menos de 0,001 de distância,
+        o servidor renumera a coluna (1024, 2048, ...) na mesma transação e emite `card.updated` com
+        `rebalanced: true` para cada card reposicionado (ator `system`). A `version` desses cards não muda.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [column_id, position, version]
+              properties:
+                column_id: {type: string, format: uuid}
+                position: {type: number, example: 2.5}
+                version: {type: integer, minimum: 1}
+      responses:
+        '200': {description: Movido, content: {application/json: {schema: {$ref: '#/components/schemas/Card'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  /boards/{boardId}/imports/trello:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    post:
+      tags: [Importação]
+      summary: Importa um quadro do Trello (RF09) - Item 5
+      description: |
+        Operação assíncrona (job). Duas origens:
+        * `source: export` - JSON exportado pelo Trello (Menu > Imprimir, exportar e compartilhar > Exportar como JSON), até 20 MB;
+        * `source: api` - API REST do Trello com a API key e o token do usuário (usados só durante o job; não são gravados).
+        Upsert idempotente por `external_refs`: reimportar atualiza o que mudou e não duplica. Listas/cards arquivados
+        são ignorados; card excluído no TaskStream não volta. Progresso pelo WebSocket (`import.progress`).
+        Um job ativo por quadro (409 se já houver).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source: {type: string, enum: [export, api]}
+                export: {type: object, description: "JSON exportado do Trello (source=export)"}
+                trello_board_id: {type: string, description: "id, shortLink ou URL https://trello.com/b/... (source=api)"}
+                api_key: {type: string}
+                token: {type: string, description: "token do usuário no Trello; `oauth_code` é aceito como sinônimo"}
+      responses:
+        '202':
+          description: Job enfileirado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportJob'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /boards/{boardId}/imports:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      tags: [Importação]
+      summary: Últimos 20 jobs de importação do quadro
+      responses:
+        '200': {description: Jobs, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ImportJob'}}}}}
+
+  /boards/{boardId}/imports/jira:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    post:
+      tags: [Importação]
+      summary: Importa issues do Jira (RF10) - ponto de extensão, ainda não implementado
+      description: Responde 501. Entra implementando a interface `integrations.Source`, reutilizando jobs, upsert e progresso.
+      responses:
+        '501': {$ref: '#/components/responses/Problem'}
+
+  /boards/{boardId}/imports/{jobId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - name: jobId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      tags: [Importação]
+      summary: Status de um job de importação
+      responses:
+        '200': {description: Status, content: {application/json: {schema: {$ref: '#/components/schemas/ImportJob'}}}}
+
+  /boards/{boardId}/integrations:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      tags: [Automação]
+      summary: Lista integrações do quadro (administrador)
+      security: [{BoardToken: [], AdminToken: []}]
+      responses:
+        '200': {description: Integrações, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Integration'}}}}}
+
+  /boards/{boardId}/integrations/github:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    post:
+      tags: [Automação]
+      summary: Conecta o GitHub (RF12) - gera URL do webhook e segredo (exibido uma vez)
+      description: O segredo é guardado cifrado (AES-256-GCM, chave TS_SECRET_KEY) em integrations.credentials_enc.
+      security: [{BoardToken: [], AdminToken: []}]
+      responses:
+        '201':
+          description: Integração criada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  integration: {$ref: '#/components/schemas/Integration'}
+                  webhook_url: {type: string, example: "https://api.taskstream.com/api/v1/webhooks/github/9b1d..."}
+                  secret: {type: string}
+
+  /boards/{boardId}/integrations/{integrationId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - {name: integrationId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      tags: [Automação]
+      summary: Revoga a integração (webhooks passam a receber 401)
+      security: [{BoardToken: [], AdminToken: []}]
+      responses:
+        '204': {description: Revogada}
+
+  /boards/{boardId}/automation-rules:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      tags: [Automação]
+      summary: Lista regras de automação (administrador)
+      security: [{BoardToken: [], AdminToken: []}]
+      responses:
+        '200': {description: Regras, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AutomationRule'}}}}}
+    post:
+      tags: [Automação]
+      summary: Cria regra de automação GitHub (RF12)
+      security: [{BoardToken: [], AdminToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trigger_event, target_column_id]
+              properties:
+                integration_id: {type: string, format: uuid, description: "Opcional; padrão = integração GitHub ativa mais recente"}
+                trigger_event:
+                  type: string
+                  enum: [github.pull_request.opened, github.pull_request.closed]
+                  description: "closed = PR com merge"
+                match_pattern: {type: string, example: "TS-\\d+", maxLength: 120, default: "TS-\\d+", description: "Regex aplicada ao título + branch do PR; cada ocorrência é um card_key"}
+                target_column_id: {type: string, format: uuid}
+      responses:
+        '201': {description: Regra criada, content: {application/json: {schema: {$ref: '#/components/schemas/AutomationRule'}}}}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /boards/{boardId}/automation-rules/{ruleId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - {name: ruleId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      tags: [Automação]
+      summary: Remove a regra
+      security: [{BoardToken: [], AdminToken: []}]
+      responses:
+        '204': {description: Removida}
+
+  /boards/{boardId}/cli-tokens:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      tags: [Automação]
+      summary: Lista tokens da CLI (sem o valor) (administrador)
+      security: [{BoardToken: [], AdminToken: []}]
+      responses:
+        '200': {description: Tokens, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/CliToken'}}}}}
+    post:
+      tags: [Automação]
+      summary: Gera token para a CLI (vinculado ao quadro, papel editor) (RF11)
+      description: O token funciona como X-Board-Token; os eventos saem com actor_type `cli` e rótulo `CLI · <nome>`.
+      security: [{BoardToken: [], AdminToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, maxLength: 60, example: "Notebook da Camila"}
+      responses:
+        '201':
+          description: Token exibido somente nesta resposta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  name: {type: string}
+                  token: {type: string}
+
+  /boards/{boardId}/cli-tokens/{tokenId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - {name: tokenId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      tags: [Automação]
+      summary: Revoga o token da CLI (HTTP 401 e WebSocket fechado com 4401)
+      security: [{BoardToken: [], AdminToken: []}]
+      responses:
+        '204': {description: Revogado}
+
+  /webhooks/github/{integrationId}:
+    post:
+      tags: [Automação]
+      summary: Recebe eventos do GitHub (RF12)
+      description: |
+        A URL inclui o id da integração para localizar o segredo (um segredo por integração).
+        Valida `X-Hub-Signature-256` (HMAC-SHA256 do corpo, comparação em tempo constante) e
+        deduplica por `X-GitHub-Delivery` (webhook_deliveries). Responde 202 imediatamente e processa em segundo plano.
+        Entregas repetidas retornam 202 com `status: duplicate` sem reprocessar.
+        `pull_request` opened/reopened -> github.pull_request.opened; closed com merge -> github.pull_request.closed.
+      security: []
+      parameters:
+        - {name: integrationId, in: path, required: true, schema: {type: string, format: uuid}}
+        - name: X-GitHub-Event
+          in: header
+          required: true
+          schema: {type: string, example: pull_request}
+        - name: X-GitHub-Delivery
+          in: header
+          required: true
+          schema: {type: string}
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          schema: {type: string, example: "sha256=..."}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '202':
+          description: Aceito
+          content:
+            application/json:
+              schema: {type: object, properties: {status: {type: string, enum: [accepted, duplicate]}}}
+        '401': {$ref: '#/components/responses/Problem'}
+
+  /boards/{boardId}/ws:
+    get:
+      tags: [Tempo real]
+      summary: Upgrade para WebSocket do quadro (RF03)
+      description: |
+        Após o upgrade, o cliente envia obrigatoriamente, como primeira mensagem:
+        `{"type":"auth","token":"<board token>"}` e, em seguida, `{"type":"hello","last_seq":<n>}`.
+        Se `last_seq` for antigo demais (fora da retenção), o servidor responde `resync_required`
+        e o cliente recarrega o snapshot. Não há token na query string.
+      parameters:
+        - $ref: '#/components/parameters/BoardId'
+      responses:
+        '101': {description: Switching Protocols}
+        '401': {$ref: '#/components/responses/Problem'}
+      x-websocket-messages:
+        server_to_client:
+          - {type: "event", example: {seq: 128, type: "card.moved", actor: {type: "integration", label: "GitHub PR #42"}, entity: {type: "card", id: "c1e2..."}, data: {column_id: "...", position: 3.0}, at: "2026-10-31T14:02:11Z"}}
+          - {type: "toast", example: {seq: 128, message: "Bot moveu TS-42 para Concluído"}}
+          - {type: "import.progress", example: {seq: 130, type: "import.progress", actor: {type: "integration", label: "Importação Trello"}, entity: {type: "import_job", id: "..."}, data: {job_id: "...", percent: 40, status: "running", stats: {cards: 10}}, at: "2026-11-14T14:02:11Z"}}
+          - {type: "resync_required"}
+        client_to_server:
+          - {type: "auth", example: {token: "..."}}
+          - {type: "hello", example: {last_seq: 127}}
+          - {type: "ping"}
+
+components:
+  securitySchemes:
+    BoardToken:
+      type: apiKey
+      in: header
+      name: X-Board-Token
+      description: Token do link (edição ou somente leitura). Papel definido pelo servidor.
+    AdminToken:
+      type: apiKey
+      in: header
+      name: X-Admin-Token
+      description: Token de administração retornado na criação do quadro.
+
+  parameters:
+    BoardId:
+      name: boardId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    CardId:
+      name: cardId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    ColumnId:
+      name: columnId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: "Evita duplicidade em repetições de POST (ex.: retry após queda de rede)."
+      schema: {type: string, maxLength: 80}
+    IfMatchVersion:
+      name: If-Match
+      in: header
+      required: false
+      description: Versão esperada do recurso (ETag). Divergência retorna 409.
+      schema: {type: string, example: '"3"'}
+
+  responses:
+    Problem:
+      description: Erro (RFC 7807)
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Conflict:
+      description: Conflito de versão; recarregue o recurso e tente novamente
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: {type: string, example: "https://taskstream.com/problems/version-conflict"}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+
+    Board:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        is_encrypted: {type: boolean}
+        kdf_params: {type: object, nullable: true}
+        version: {type: integer}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    BoardCreated:
+      type: object
+      properties:
+        board: {$ref: '#/components/schemas/Board'}
+        editor_url: {type: string, example: "https://taskstream.com/k7Xq2mPz9LbR4wT1nYc8Ud"}
+        admin_token: {type: string, description: "Exibido somente nesta resposta"}
+
+    Session:
+      type: object
+      properties:
+        board_id: {type: string, format: uuid}
+        role: {type: string, enum: [editor, viewer]}
+        seq: {type: integer, description: "Último evento do quadro; base para o WebSocket"}
+        snapshot: {$ref: '#/components/schemas/BoardSnapshot'}
+
+    BoardSnapshot:
+      type: object
+      properties:
+        board: {$ref: '#/components/schemas/Board'}
+        columns:
+          type: array
+          items: {$ref: '#/components/schemas/Column'}
+        cards:
+          type: array
+          items: {$ref: '#/components/schemas/Card'}
+        labels:
+          type: array
+          items: {$ref: '#/components/schemas/Label'}
+
+    BoardLink:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        role: {type: string, enum: [editor, viewer]}
+        label: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        revoked_at: {type: string, format: date-time, nullable: true}
+
+    BoardLinkCreated:
+      type: object
+      properties:
+        link: {$ref: '#/components/schemas/BoardLink'}
+        url: {type: string, description: "URL somente leitura; token exibido uma única vez"}
+
+    ColumnInput:
+      type: object
+      required: [title]
+      properties:
+        title: {type: string, maxLength: 80}
+        position: {type: number, description: "Opcional; se omitido, vai para o final"}
+        wip_limit: {type: integer, minimum: 1, nullable: true}
+
+    ColumnPatch:
+      type: object
+      properties:
+        title: {type: string, maxLength: 80}
+        position: {type: number}
+        wip_limit: {type: integer, minimum: 1, nullable: true}
+
+    Column:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        position: {type: number}
+        wip_limit: {type: integer, nullable: true}
+        version: {type: integer}
+
+    CardInput:
+      type: object
+      required: [column_id, title]
+      properties:
+        column_id: {type: string, format: uuid}
+        title: {type: string, maxLength: 200}
+        description: {type: string, description: "Ciphertext (base64) se o quadro for E2EE"}
+        due_at: {type: string, format: date-time, nullable: true}
+        label_ids:
+          type: array
+          items: {type: string, format: uuid}
+
+    CardPatch:
+      type: object
+      properties:
+        title: {type: string, maxLength: 200}
+        description: {type: string}
+        due_at: {type: string, format: date-time, nullable: true}
+        label_ids:
+          type: array
+          items: {type: string, format: uuid}
+
+    Card:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        column_id: {type: string, format: uuid}
+        card_key: {type: string, nullable: true, example: "TS-42", description: "Código não cifrado usado pelas automações"}
+        title: {type: string}
+        description: {type: string, nullable: true}
+        is_encrypted: {type: boolean}
+        position: {type: number}
+        due_at: {type: string, format: date-time, nullable: true}
+        label_ids:
+          type: array
+          items: {type: string, format: uuid}
+        version: {type: integer}
+        updated_at: {type: string, format: date-time}
+
+    Label:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        color: {type: string, example: "#2E7D32"}
+
+    ImportJob:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        provider: {type: string, enum: [trello, jira]}
+        status: {type: string, enum: [queued, running, completed, failed]}
+        stats:
+          type: object
+          properties:
+            total: {type: integer, description: cards lidos na origem}
+            columns: {type: integer, description: colunas criadas}
+            cards: {type: integer, description: cards criados}
+            updated: {type: integer}
+            unchanged: {type: integer}
+            labels: {type: integer}
+            attachments: {type: integer, description: "anexos referenciados (listados na descrição com link)"}
+            skipped: {type: integer, description: arquivados na origem ou excluídos no TaskStream}
+        error_summary: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        finished_at: {type: string, format: date-time, nullable: true}
+
+    Integration:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        provider: {type: string, enum: [github]}
+        status: {type: string, enum: [active, revoked]}
+        created_at: {type: string, format: date-time}
+        revoked_at: {type: string, format: date-time, nullable: true}
+
+    CliToken:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        created_at: {type: string, format: date-time}
+        last_used_at: {type: string, format: date-time, nullable: true}
+        revoked_at: {type: string, format: date-time, nullable: true}
+
+    AutomationRule:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        integration_id: {type: string, format: uuid}
+        trigger_event: {type: string}
+        match_pattern: {type: string}
+        target_column_id: {type: string, format: uuid}
+        enabled: {type: boolean}

@@ -1,0 +1,88 @@
+# TaskStream — repositório de entrega (Item 6)
+# Complementa os .gitignore gerados pelo Flutter em mobile/, mobile/android/ e mobile/windows/.
+
+# ---------- Sistema operacional ----------
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*~
+# arquivos temporários do Word/Office (~$Documento.docx)
+~$*
+*.tmp
+*.bak
+*.swp
+
+# ---------- IDEs / editores ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+.history/
+
+# ---------- Segredos / configuração local ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+key.properties
+**/*.keystore
+**/*.jks
+local.properties
+
+# ---------- Go (backend/) ----------
+backend/taskstream
+backend/backend
+backend/tscli
+backend/main
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.prof
+coverage.*
+cover.out
+go.work
+go.work.sum
+vendor/
+
+# ---------- Flutter / Dart (mobile/) ----------
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/.pub-cache/
+mobile/.pub/
+mobile/coverage/
+mobile/android/.gradle/
+mobile/android/app/debug/
+mobile/android/app/profile/
+mobile/android/app/release/
+mobile/windows/flutter/ephemeral/
+mobile/**/GeneratedPluginRegistrant.*
+app.*.symbols
+app.*.map.json
+
+# Saídas de testes golden com falha (geradas pelo flutter test)
+mobile/test/failures/
+
+# ---------- Docker / banco local ----------
+pgdata/
+*.sqlite
+*.sqlite3
+*.db
+
+# ---------- Logs ----------
+*.log
+logs/
+npm-debug.log*

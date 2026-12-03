@@ -1,0 +1,33 @@
+name: taskstream6
+# PostgreSQL 16 em container (a API roda no host com `go run` ou, opcionalmente, no perfil "api"). Porta 55436 no host (Item 6 tem banco próprio; roda junto com os outros itens) para não colidir com Postgres locais (5432/5433).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: taskstream6-db
+    environment:
+      POSTGRES_USER: taskstream
+      POSTGRES_PASSWORD: taskstream
+      POSTGRES_DB: taskstream
+    ports:
+      - "55436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro   # aplicado só na 1ª criação do volume
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskstream -d taskstream"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    profiles: ["api"]
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://taskstream:taskstream@db:5432/taskstream?sslmode=disable
+      PORT: "8086"
+    ports:
+      - "8086:8086"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pgdata:

@@ -1,0 +1,289 @@
+{
+ "id": "64f1a2b3c4d5e6f708090a0b",
+ "name": "Projeto TaskStream (Trello)",
+ "desc": "",
+ "closed": false,
+ "url": "https://trello.com/b/AbCd1234/projeto-taskstream",
+ "shortLink": "AbCd1234",
+ "prefs": {
+  "background": "blue"
+ },
+ "labelNames": {
+  "green": "",
+  "purple": "Design",
+  "red": "Urgente"
+ },
+ "labels": [
+  {
+   "id": "65a000000000000000000001",
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "name": "Design",
+   "color": "purple"
+  },
+  {
+   "id": "65a000000000000000000002",
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "name": "Urgente",
+   "color": "red"
+  },
+  {
+   "id": "65a000000000000000000003",
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "name": "",
+   "color": "green"
+  },
+  {
+   "id": "65a000000000000000000004",
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "name": "Backend",
+   "color": "blue_dark"
+  }
+ ],
+ "lists": [
+  {
+   "id": "65a000000000000000000010",
+   "name": "A fazer",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "pos": 16384,
+   "subscribed": false
+  },
+  {
+   "id": "65a000000000000000000011",
+   "name": "Fazendo",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "pos": 32768,
+   "subscribed": false
+  },
+  {
+   "id": "65a000000000000000000012",
+   "name": "Done",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "pos": 49152,
+   "subscribed": false
+  },
+  {
+   "id": "65a000000000000000000013",
+   "name": "Arquivo antigo",
+   "closed": true,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "pos": 65536,
+   "subscribed": false
+  }
+ ],
+ "cards": [
+  {
+   "id": "65a000000000000000000020",
+   "name": "Definir paleta de cores",
+   "desc": "Roxo principal #6C3FD1 e tons de apoio.",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idList": "65a000000000000000000010",
+   "pos": 16384,
+   "due": "2026-11-20T15:00:00.000Z",
+   "dueComplete": false,
+   "idLabels": [
+    "65a000000000000000000001",
+    "65a000000000000000000003"
+   ],
+   "idChecklists": [],
+   "shortLink": "sl20",
+   "attachments": [],
+   "badges": {},
+   "dateLastActivity": "2026-11-10T12:00:00.000Z"
+  },
+  {
+   "id": "65a000000000000000000021",
+   "name": "Escrever roteiro do pitch",
+   "desc": "",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idList": "65a000000000000000000010",
+   "pos": 32768,
+   "due": null,
+   "dueComplete": false,
+   "idLabels": [],
+   "idChecklists": [
+    "65a000000000000000000040"
+   ],
+   "shortLink": "sl21",
+   "attachments": [],
+   "badges": {},
+   "dateLastActivity": "2026-11-10T12:00:00.000Z"
+  },
+  {
+   "id": "65a000000000000000000022",
+   "name": "Configurar CI no GitHub Actions",
+   "desc": "Rodar go test e flutter test em cada PR.",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idList": "65a000000000000000000011",
+   "pos": 16384,
+   "due": null,
+   "dueComplete": false,
+   "idLabels": [
+    "65a000000000000000000002",
+    "65a000000000000000000004"
+   ],
+   "idChecklists": [],
+   "shortLink": "sl22",
+   "attachments": [
+    {
+     "id": "65a000000000000000000050",
+     "bytes": 20480,
+     "date": "2026-11-09T10:00:00.000Z",
+     "mimeType": "application/pdf",
+     "name": "pipeline.pdf",
+     "url": "https://trello.com/1/cards/x/attachments/y/download/pipeline.pdf",
+     "isUpload": true
+    },
+    {
+     "id": "65a000000000000000000051",
+     "bytes": null,
+     "date": "2026-11-09T10:05:00.000Z",
+     "mimeType": "",
+     "name": "https://github.com/actions",
+     "url": "https://github.com/actions",
+     "isUpload": false
+    }
+   ],
+   "badges": {},
+   "dateLastActivity": "2026-11-10T12:00:00.000Z"
+  },
+  {
+   "id": "65a000000000000000000023",
+   "name": "Revisar contrato da API",
+   "desc": "Conferir openapi.yaml com as rotas novas.",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idList": "65a000000000000000000011",
+   "pos": 32768,
+   "due": null,
+   "dueComplete": false,
+   "idLabels": [
+    "65a000000000000000000004"
+   ],
+   "idChecklists": [],
+   "shortLink": "sl23",
+   "attachments": [],
+   "badges": {},
+   "dateLastActivity": "2026-11-10T12:00:00.000Z"
+  },
+  {
+   "id": "65a000000000000000000024",
+   "name": "Protótipo navegável",
+   "desc": "Validado em 24/10.",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idList": "65a000000000000000000012",
+   "pos": 16384,
+   "due": null,
+   "dueComplete": false,
+   "idLabels": [
+    "65a000000000000000000001"
+   ],
+   "idChecklists": [],
+   "shortLink": "sl24",
+   "attachments": [],
+   "badges": {},
+   "dateLastActivity": "2026-11-10T12:00:00.000Z"
+  },
+  {
+   "id": "65a000000000000000000025",
+   "name": "Card arquivado",
+   "desc": "não deve entrar",
+   "closed": true,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idList": "65a000000000000000000012",
+   "pos": 32768,
+   "due": null,
+   "dueComplete": false,
+   "idLabels": [],
+   "idChecklists": [],
+   "shortLink": "sl25",
+   "attachments": [],
+   "badges": {},
+   "dateLastActivity": "2026-11-10T12:00:00.000Z"
+  },
+  {
+   "id": "65a000000000000000000026",
+   "name": "Ideia antiga",
+   "desc": "lista arquivada",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idList": "65a000000000000000000013",
+   "pos": 16384,
+   "due": null,
+   "dueComplete": false,
+   "idLabels": [],
+   "idChecklists": [],
+   "shortLink": "sl26",
+   "attachments": [],
+   "badges": {},
+   "dateLastActivity": "2026-11-10T12:00:00.000Z"
+  },
+  {
+   "id": "65a000000000000000000027",
+   "name": "Título muito longo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "desc": "",
+   "closed": false,
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idList": "65a000000000000000000010",
+   "pos": 65536,
+   "due": null,
+   "dueComplete": false,
+   "idLabels": [],
+   "idChecklists": [],
+   "shortLink": "sl27",
+   "attachments": [],
+   "badges": {},
+   "dateLastActivity": "2026-11-10T12:00:00.000Z"
+  }
+ ],
+ "checklists": [
+  {
+   "id": "65a000000000000000000040",
+   "name": "Roteiro",
+   "idBoard": "64f1a2b3c4d5e6f708090a0b",
+   "idCard": "65a000000000000000000021",
+   "pos": 16384,
+   "checkItems": [
+    {
+     "id": "65a000000000000000000060",
+     "name": "Problema",
+     "state": "complete",
+     "pos": 1,
+     "idChecklist": "65a000000000000000000040"
+    },
+    {
+     "id": "65a000000000000000000061",
+     "name": "Demonstração",
+     "state": "incomplete",
+     "pos": 2,
+     "idChecklist": "65a000000000000000000040"
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "65a000000000000000000070",
+   "type": "createCard",
+   "date": "2026-11-08T10:00:00.000Z",
+   "data": {
+    "card": {
+     "id": "65a000000000000000000020"
+    }
+   }
+  }
+ ],
+ "members": [
+  {
+   "id": "65a000000000000000000080",
+   "fullName": "Camila",
+   "username": "camila"
+  }
+ ]
+}
