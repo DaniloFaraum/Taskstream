@@ -1,0 +1,18 @@
+﻿TaskStream - execução dos testes automatizados (Item 6)
+Data: 03/12/2026 12:05
+Go: go version go1.23.0 windows/amd64
+Flutter: Flutter 3.16.9 • channel stable • https://github.com/flutter/flutter.git
+
+== Banco (PostgreSQL 16 em container)
+taskstream6-db Up 2 minutes (healthy)
+
+== Backend Go (go vet + go test -race)
+go vet: sem problemas
+go test: 46 passaram, 0 falharam, 0 pulados
+
+== App Flutter (analyze + test)
+flutter analyze: No issues found! (ran in 1.7s)
+flutter test: 00:09 +109 ~1: All tests passed!
+
+== E2E (app Flutter contra a API real em :8086)
+e2e: 00:00 +2: All tests passed!

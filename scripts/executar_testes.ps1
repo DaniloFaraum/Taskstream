@@ -57,6 +57,7 @@ if ($up) {
 }
 
 Set-Location $root
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $out) | Out-Null
 $log | Set-Content -Encoding UTF8 $out
 Write-Host ""
 Write-Host "Relatório gravado em $out"
