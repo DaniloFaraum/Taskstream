@@ -1,9 +1,3 @@
-# Item 6 — Testes funcionais e de usabilidade, correções, documentação final e pitch
-
-Entrega de 28/11/2026. Este item é o **projeto completo e final**: tem tudo dos Itens 2 a 5 (núcleo do Kanban, tempo
-real, links somente leitura, Modo Apresentação, importação do Trello, CLI e GitHub) **mais** as correções encontradas
-nos testes deste item, a documentação final e a apresentação.
-
 Stack: Flutter/Dart (app) · Go 1.23 + Gin (API) · PostgreSQL 16 em container.
 Banco e portas próprios (Compose `taskstream6`, banco em `localhost:55436`, API em `:8086`): roda ao mesmo tempo que
 os outros itens.
